@@ -1,0 +1,106 @@
+# Definición del proyecto para XcodeGen. Genera Dicta.xcodeproj con:
+#   xcodegen generate
+# (No edites el .xcodeproj a mano: edita este archivo y vuelve a generar.)
+
+name: Dicta
+
+options:
+  bundleIdPrefix: com.miguelsuarez
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    # Tu equipo de firma: se elige en Xcode › target › Signing & Capabilities.
+    DEVELOPMENT_TEAM: GYRQ24U4JG
+
+targets:
+  # ── iPhone: app contenedora (graba y transcribe) ─────────────────────────
+  Dicta:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS/App
+      - path: Shared
+    dependencies:
+      - target: DictaKeyboard
+    info:
+      path: iOS/App/Info.plist
+      properties:
+        CFBundleDisplayName: Dicta
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: Dicta usa el micrófono para convertir tu voz en texto.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.miguelsuarez.dicta
+            CFBundleURLSchemes: [dicta]
+    entitlements:
+      path: iOS/App/Dicta.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.miguelsuarez.dicta]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.miguelsuarez.dicta
+        TARGETED_DEVICE_FAMILY: "1"
+
+  # ── iPhone: teclado personalizado ────────────────────────────────────────
+  DictaKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: iOS/Keyboard
+      - path: Shared/AppConstants.swift
+      - path: Shared/DarwinNotifier.swift
+      - path: Shared/SharedState.swift
+    info:
+      path: iOS/Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Dicta
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: es
+            RequestsOpenAccess: true
+    entitlements:
+      path: iOS/Keyboard/DictaKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.miguelsuarez.dicta]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.miguelsuarez.dicta.keyboard
+        TARGETED_DEVICE_FAMILY: "1"
+
+  # ── Mac: app de barra de menú ────────────────────────────────────────────
+  DictaMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: macOS
+      - path: Shared
+    info:
+      path: macOS/Info.plist
+      properties:
+        CFBundleDisplayName: Dicta
+        LSUIElement: true
+        NSMicrophoneUsageDescription: Dicta usa el micrófono para convertir tu voz en texto.
+    entitlements:
+      path: macOS/DictaMac.entitlements
+      properties:
+        # Sin sandbox: necesita simular ⌘V en otras apps (permiso de Accesibilidad).
+        com.apple.security.app-sandbox: false
+        com.apple.security.device.audio-input: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.miguelsuarez.dicta.mac
+        PRODUCT_NAME: Dicta
+        ENABLE_HARDENED_RUNTIME: YES

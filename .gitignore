@@ -1,0 +1,11 @@
+# Se genera con `xcodegen generate` a partir de project.yml
+Dicta.xcodeproj/
+
+# Compilaciones
+build/
+DerivedData/
+
+# Archivos de Xcode y macOS
+xcuserdata/
+*.xcuserstate
+.DS_Store
