@@ -9,6 +9,7 @@ struct DictaApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(session: session, settings: settings)
+                .preferredColorScheme(.light)
                 .onChange(of: scenePhase) { _, phase in
                     guard phase == .background else { return }
                     // El usuario volvió a su app tras abrir Dicta desde el teclado:

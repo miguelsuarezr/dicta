@@ -10,6 +10,9 @@ struct MacSettingsView: View {
                 Picker("Mantén presionada", selection: $settings.hotkey) {
                     ForEach(HotkeyChoice.allCases) { Text($0.label).tag($0) }
                 }
+                Text("Toca la tecla dos veces seguidas para grabar sin mantenerla; vuelve a presionarla para terminar.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 if settings.hotkey == .fn {
                     Text("Para usar Fn/🌐: Ajustes del Sistema › Teclado › «Al presionar la tecla 🌐» → «No hacer nada».")
                         .font(.caption)

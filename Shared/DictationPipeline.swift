@@ -8,6 +8,7 @@ struct DictationConfig {
     var groqCleanupModel: String
     var claudeModel: String
     var vocabulary: [String]
+    var style: DictationStyle = .normal
 }
 
 /// Audio → transcripción (Groq Whisper) → limpieza (Groq o Claude) → texto final.
@@ -21,6 +22,11 @@ struct DictationPipeline {
     static let minimumVoicedDuration: TimeInterval = 0.25
 
     func run(recording: AudioRecorder.Recording) async throws -> String {
+        let text = try await transcribeAndClean(recording: recording)
+        return text.isEmpty ? text : config.style.apply(to: text)
+    }
+
+    private func transcribeAndClean(recording: AudioRecorder.Recording) async throws -> String {
         guard recording.duration >= Self.minimumDuration,
               recording.voicedDuration >= Self.minimumVoicedDuration
         else { return "" }
@@ -38,12 +44,12 @@ struct DictationPipeline {
                 return raw
             case .groq:
                 return try await TextCleaner.cleanWithGroq(
-                    raw, apiKey: config.groqAPIKey, model: config.groqCleanupModel, vocabulary: config.vocabulary
+                    raw, apiKey: config.groqAPIKey, model: config.groqCleanupModel, vocabulary: config.vocabulary, style: config.style
                 ).trimmed
             case .claude:
                 guard !config.anthropicAPIKey.isEmpty else { throw DictationError.missingAnthropicKey }
                 return try await TextCleaner.cleanWithClaude(
-                    raw, apiKey: config.anthropicAPIKey, model: config.claudeModel, vocabulary: config.vocabulary
+                    raw, apiKey: config.anthropicAPIKey, model: config.claudeModel, vocabulary: config.vocabulary, style: config.style
                 ).trimmed
             }
         } catch DictationError.missingAnthropicKey {

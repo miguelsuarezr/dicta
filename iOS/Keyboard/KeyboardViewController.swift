@@ -9,6 +9,9 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Dicta siempre en modo claro, aunque el iPhone esté en oscuro.
+        overrideUserInterfaceStyle = .light
+        view.overrideUserInterfaceStyle = .light
 
         let host = UIHostingController(rootView: KeyboardView(model: model))
         host.view.backgroundColor = .clear
@@ -23,10 +26,26 @@ final class KeyboardViewController: UIInputViewController {
         ])
         host.didMove(toParent: self)
 
-        let height = view.heightAnchor.constraint(equalToConstant: 230)
+        let height = view.heightAnchor.constraint(equalToConstant: 250)
         height.priority = .defaultHigh
         height.isActive = true
         heightConstraint = height
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        updateFoldState()
+    }
+
+    /// Un iPhone normal (o el Duo cerrado) mide ~0.46 de ancho por alto; el Duo abierto, ~0.69.
+    /// Se mira la pantalla completa: la ventana del teclado es solo la franja del teclado, y
+    /// el ancho solo no distingue el Duo abierto de un Pro Max.
+    private func updateFoldState() {
+        let bounds = view.window?.windowScene?.screen.bounds ?? UIScreen.main.bounds
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        let ratio = min(bounds.width, bounds.height) / max(bounds.width, bounds.height)
+        let unfolded = ratio >= 0.6
+        if model.isUnfolded != unfolded { model.isUnfolded = unfolded }
     }
 
     override func viewWillAppear(_ animated: Bool) {

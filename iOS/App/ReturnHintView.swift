@@ -12,20 +12,19 @@ struct ReturnHintView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Rectangle()
-                .fill(.ultraThinMaterial)
+            Color(uiColor: .systemGroupedBackground)
                 .ignoresSafeArea()
 
             VStack(spacing: 18) {
                 Spacer()
 
-                Image(systemName: isReady ? "mic.circle.fill" : "mic.circle")
-                    .font(.system(size: 72))
-                    .foregroundStyle(isReady ? .green : .secondary)
-                    .symbolEffect(.pulse, isActive: isReady)
+                micBadge
 
                 Text(isReady ? "Micrófono listo" : "Activando micrófono…")
                     .font(.title2.bold())
+                    .padding(.top, 8)
+                    .contentTransition(.opacity)
+                    .animation(.easeInOut, value: isReady)
 
                 Text(autoRecord
                      ? "Desliza hacia la derecha sobre la barra de abajo para volver a tu app. Empezará a grabar sola."
@@ -38,6 +37,7 @@ struct ReturnHintView: View {
 
                 Button("Quedarme en Dicta", action: onDismiss)
                     .font(.callout)
+                    .tint(DictaTheme.accent)
                     .padding(.bottom, 24)
 
                 swipeDemo
@@ -45,6 +45,40 @@ struct ReturnHintView: View {
             }
         }
         .onAppear { animate = true }
+        .onChange(of: isReady) { _, ready in
+            if ready { Haptics.textInserted() }
+        }
+    }
+
+    /// Círculo azul del micrófono con una onda que late cuando la sesión está lista.
+    private var micBadge: some View {
+        ZStack {
+            Circle()
+                .fill(DictaTheme.accent)
+                .frame(width: 104, height: 104)
+                .scaleEffect(animate && isReady ? 1.8 : 1)
+                .opacity(animate && isReady ? 0 : 0.35)
+                .animation(isReady ? .easeOut(duration: 1.6).repeatForever(autoreverses: false) : .default,
+                           value: animate && isReady)
+
+            Circle()
+                .fill(isReady ? DictaTheme.accent : DictaTheme.inactive)
+                .overlay {
+                    Circle().strokeBorder(
+                        LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)],
+                                       startPoint: .top, endPoint: .center),
+                        lineWidth: 1
+                    )
+                }
+                .shadow(color: DictaTheme.accent.opacity(isReady ? 0.3 : 0), radius: 14, x: 0, y: 6)
+                .frame(width: 104, height: 104)
+
+            Image(systemName: isReady ? "mic.fill" : "mic")
+                .font(.system(size: 44, weight: .semibold))
+                .foregroundStyle(.white)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .animation(DictaTheme.morph, value: isReady)
     }
 
     /// Una "barra de inicio" con un dedo que se desliza hacia la derecha, en bucle.

@@ -23,6 +23,8 @@ final class SessionManager: ObservableObject {
     private static let timeoutKey = "session.timeoutMinutes"
 
     private let recorder = AudioRecorder()
+    /// Volumen reciente de la voz, para las ondas del botón «Probar aquí».
+    let meter = LevelMeter()
     private var heartbeatTimer: Timer?
     private var lastActivity = Date()
     private var interruptionObserver: NSObjectProtocol?
@@ -35,6 +37,10 @@ final class SessionManager: ObservableObject {
 
         SharedState.status = .idle
         SharedState.clearHeartbeat()
+
+        recorder.onLevel = { [weak self] level in
+            DispatchQueue.main.async { self?.handleLevel(level) }
+        }
 
         let notifier = DarwinNotifier.shared
         notifier.observe(.startRecording, owner: self) { [weak self] in self?.startRecording() }
@@ -135,7 +141,8 @@ final class SessionManager: ObservableObject {
         }
         setStatus(.processing)
 
-        let config = AppSettings.shared.config
+        var config = AppSettings.shared.config
+        config.style = SharedState.dictationStyle
         Task {
             do {
                 let text = try await DictationPipeline(config: config)
@@ -161,9 +168,17 @@ final class SessionManager: ObservableObject {
         setStatus(.listening)
     }
 
+    private func handleLevel(_ level: Float) {
+        guard status == .recording else { return }
+        meter.push(level)
+        SharedState.audioLevel = level
+    }
+
     // MARK: Utilidades
 
     private func setStatus(_ newStatus: SessionStatus) {
+        if newStatus == .recording, status != .recording { meter.reset() }
+        if newStatus != .recording { SharedState.audioLevel = 0 }
         status = newStatus
         SharedState.status = newStatus
         DarwinNotifier.shared.post(.stateChanged)

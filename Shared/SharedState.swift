@@ -21,6 +21,53 @@ enum SharedState {
         static let lastError = "session.lastError"
         static let autoRecordOnReturn = "settings.autoRecordOnReturn"
         static let autoRecordRequest = "session.autoRecordRequest"
+        static let dictationStyle = "settings.dictationStyle"
+        static let history = "history.entries"
+        static let audioLevel = "session.audioLevel"
+    }
+
+    // MARK: Estilo del dictado
+
+    /// Lo elige el teclado; la app lo lee al limpiar cada dictado.
+    static var dictationStyle: DictationStyle {
+        get { DictationStyle(rawValue: defaults.string(forKey: Key.dictationStyle) ?? "") ?? .normal }
+        set { defaults.set(newValue.rawValue, forKey: Key.dictationStyle) }
+    }
+
+    // MARK: Historial de transcripciones
+
+    struct HistoryEntry: Codable, Identifiable, Equatable {
+        let id: UUID
+        let text: String
+        let date: Date
+    }
+
+    static let historyLimit = 10
+
+    /// Últimas transcripciones, la más reciente primero.
+    static var history: [HistoryEntry] {
+        guard let data = defaults.data(forKey: Key.history) else { return [] }
+        let entries = (try? JSONDecoder().decode([HistoryEntry].self, from: data)) ?? []
+        return Array(entries.prefix(historyLimit))
+    }
+
+    static func appendToHistory(_ text: String) {
+        var entries = history
+        entries.insert(HistoryEntry(id: UUID(), text: text, date: Date()), at: 0)
+        if entries.count > historyLimit { entries.removeLast(entries.count - historyLimit) }
+        defaults.set(try? JSONEncoder().encode(entries), forKey: Key.history)
+    }
+
+    static func clearHistory() {
+        defaults.removeObject(forKey: Key.history)
+    }
+
+    // MARK: Volumen de la voz
+
+    /// Último volumen medido por la app mientras graba (0…1). El teclado lo lee para animar las ondas.
+    static var audioLevel: Float {
+        get { defaults.float(forKey: Key.audioLevel) }
+        set { defaults.set(newValue, forKey: Key.audioLevel) }
     }
 
     // MARK: Grabar automáticamente al volver
@@ -78,6 +125,7 @@ enum SharedState {
         defaults.set(text, forKey: Key.resultText)
         defaults.set(Date().timeIntervalSince1970, forKey: Key.resultDate)
         defaults.set(UUID().uuidString, forKey: Key.resultID)
+        appendToHistory(text)
     }
 
     /// Devuelve el resultado pendiente (una sola vez) si tiene menos de `maxAge` segundos.
