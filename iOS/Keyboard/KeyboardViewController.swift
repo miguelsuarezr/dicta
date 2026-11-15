@@ -50,7 +50,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        model.showsGlobeKey = needsInputModeSwitchKey
+        // No se consulta needsInputModeSwitchKey: en iOS 27.2.1 se cae dentro de UIKit al
+        // aparecer el teclado. La tecla del globo se muestra siempre.
         model.becameVisible()
     }
 

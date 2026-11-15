@@ -17,17 +17,13 @@ final class KeyboardModel: ObservableObject {
     private var finishedReset: DispatchWorkItem?
     @Published private(set) var errorMessage: String?
     @Published private(set) var hasFullAccess = true
-    @Published var showsGlobeKey = true
     /// Pantalla casi cuadrada = iPhone Duo abierto: se muestra el historial al lado.
     @Published var isUnfolded = false
     @Published private(set) var history: [SharedState.HistoryEntry] = []
-    /// Texto que quitó «borrar todo», para poder deshacerlo durante unos segundos.
-    @Published private(set) var undoableDeletion: String?
     @Published var style: DictationStyle = SharedState.dictationStyle {
         didSet { SharedState.dictationStyle = style }
     }
 
-    private var undoExpiry: DispatchWorkItem?
     private var isDeletingAll = false
 
     private weak var controller: KeyboardViewController?
@@ -117,11 +113,48 @@ final class KeyboardModel: ObservableObject {
             startRecording()
         }
 
-        if let text = SharedState.takePendingResult() {
-            insertDictation(text)
+        // iOS (sobre todo Mensajes) mantiene varias copias del teclado vivas a la vez, algunas
+        // ocultas. Solo la que está en pantalla puede tomar el resultado; si no, una copia oculta
+        // lo marcaba como usado y lo «insertaba» en un campo que ya no existe.
+        if isOnScreen, !isInsertingResult, let text = SharedState.takePendingResult() {
+            isInsertingResult = true
+            insertDictationVerified(text, attempt: 0)
             reloadHistory()
             Haptics.textInserted()
             flashFinished()
+        }
+    }
+
+    private var isInsertingResult = false
+
+    /// Inserta el dictado y comprueba que la app lo recibió. Justo al volver a la app anfitriona,
+    /// el campo de texto a veces todavía no está conectado e iOS descarta el texto en silencio.
+    private func insertDictationVerified(_ text: String, attempt: Int) {
+        guard controller != nil else {
+            isInsertingResult = false
+            return
+        }
+        insertDictation(text)
+
+        let marker = String(text.trimmingCharacters(in: .whitespacesAndNewlines).suffix(12))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, let proxy = self.controller?.textDocumentProxy else {
+                self?.isInsertingResult = false
+                return
+            }
+            let landed: Bool
+            if let after = proxy.documentContextBeforeInput {
+                landed = marker.isEmpty
+                    || after.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix(marker)
+            } else {
+                // La app no deja leer el texto: si el campo tiene algo, damos por bueno que llegó.
+                landed = proxy.hasText
+            }
+            if landed || attempt >= 3 || !self.isOnScreen {
+                self.isInsertingResult = false
+            } else {
+                self.insertDictationVerified(text, attempt: attempt + 1)
+            }
         }
     }
 
@@ -180,52 +213,36 @@ final class KeyboardModel: ObservableObject {
     func deleteAll() {
         guard !isDeletingAll, controller != nil else { return }
         isDeletingAll = true
-        deleteAllStep(removed: "", iteration: 0)
+        deleteAllStep(iteration: 0)
     }
 
-    private func deleteAllStep(removed: String, iteration: Int) {
+    private func deleteAllStep(iteration: Int) {
         guard let proxy = controller?.textDocumentProxy, iteration < 60 else {
-            finishDeleteAll(removed: removed)
+            isDeletingAll = false
             return
         }
         let after = proxy.documentContextAfterInput ?? ""
         let before = proxy.documentContextBeforeInput ?? ""
-        var removed = removed
 
         if !after.isEmpty {
             // Primero llevamos el cursor al final para poder borrar hacia atrás.
             proxy.adjustTextPosition(byCharacterOffset: after.utf16.count)
         } else if !before.isEmpty {
             for _ in before { proxy.deleteBackward() }
-            removed = before + removed
         } else {
-            finishDeleteAll(removed: removed)
+            isDeletingAll = false
             return
         }
         // Damos tiempo a que la app anfitriona actualice el contexto antes del siguiente tramo.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            self?.deleteAllStep(removed: removed, iteration: iteration + 1)
+            self?.deleteAllStep(iteration: iteration + 1)
         }
     }
 
-    private func finishDeleteAll(removed: String) {
-        isDeletingAll = false
-        guard !removed.isEmpty else { return }
-        undoableDeletion = removed
-        undoExpiry?.cancel()
-        let expiry = DispatchWorkItem { [weak self] in self?.undoableDeletion = nil }
-        undoExpiry = expiry
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: expiry)
-    }
-
-    func undoDeleteAll() {
-        guard let text = undoableDeletion else { return }
-        undoExpiry?.cancel()
-        undoableDeletion = nil
-        controller?.textDocumentProxy.insertText(text)
-    }
-
     // MARK: Historial
+
+    /// Controlador del teclado, para conectar la tecla del globo al selector de teclados de iOS.
+    var inputController: UIInputViewController? { controller }
 
     func reloadHistory() {
         let entries = SharedState.history
@@ -236,9 +253,6 @@ final class KeyboardModel: ObservableObject {
         insertDictation(entry.text)
     }
 
-    func nextKeyboard() {
-        controller?.advanceToNextInputMode()
-    }
 
     /// Inserta el dictado agregando un espacio si el texto anterior no termina en espacio.
     private func insertDictation(_ text: String) {

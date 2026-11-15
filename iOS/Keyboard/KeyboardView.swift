@@ -50,7 +50,7 @@ private struct DictationPanel: View {
             // Mientras graba, las teclas de los lados se apartan y el micrófono se estira.
             ZStack {
                 HStack {
-                    DeleteAllButton(model: model)
+                    SideKey(systemImage: "trash", label: "Borrar todo", action: model.deleteAll)
                         .frame(maxWidth: .infinity)
                     Color.clear.frame(width: 80)
                     SideKey(systemImage: "delete.left.fill", label: "Palabra", action: model.deleteWordBackward)
@@ -72,9 +72,7 @@ private struct DictationPanel: View {
             .animation(DictaTheme.morph, value: isRecording)
 
             HStack(spacing: 6) {
-                if model.showsGlobeKey {
-                    KeyButton(systemImage: "globe", isSpecial: true, action: model.nextKeyboard)
-                }
+                GlobeKey(controller: model.inputController)
                 KeyButton(label: ",") { model.insert(",") }
                 KeyButton(label: ".") { model.insert(".") }
                 KeyButton(label: "?") { model.insert("?") }
@@ -86,19 +84,6 @@ private struct DictationPanel: View {
             .padding(.horizontal, 4)
         }
         .padding(.vertical, 8)
-    }
-}
-
-/// «Borrar todo»; justo después de usarlo se convierte en «Deshacer» durante unos segundos.
-private struct DeleteAllButton: View {
-    @ObservedObject var model: KeyboardModel
-
-    var body: some View {
-        if model.undoableDeletion != nil {
-            SideKey(systemImage: "arrow.uturn.backward", label: "Deshacer", action: model.undoDeleteAll)
-        } else {
-            SideKey(systemImage: "trash", label: "Borrar todo", action: model.deleteAll)
-        }
     }
 }
 
@@ -252,5 +237,44 @@ private struct KeyButton: View {
             .keyBackground(isSpecial ? DictaTheme.specialKey : DictaTheme.key)
         }
         .buttonStyle(PressableStyle(pressedScale: 0.94))
+    }
+}
+
+/// Tecla del globo. Usa `handleInputModeList(from:with:)`, la forma que Apple recomienda:
+/// un toque pasa al siguiente teclado y mantener presionado muestra la lista.
+/// Ojo: en iOS 27.2.1 pasar al siguiente teclado puede cerrar la app anfitriona (error de iOS,
+/// NSRangeException en -[UIKeyboardLayoutStar activationIndicatorView]); reportado a Apple.
+private struct GlobeKey: View {
+    let controller: UIInputViewController?
+
+    var body: some View {
+        Image(systemName: "globe")
+            .font(.system(size: 18))
+            .frame(minWidth: 30, maxWidth: 44, minHeight: 44)
+            .keyBackground(DictaTheme.specialKey)
+            .overlay { InputModeListButton(controller: controller) }
+            .accessibilityElement()
+            .accessibilityLabel("Siguiente teclado")
+            .accessibilityAddTraits(.isButton)
+    }
+}
+
+private struct InputModeListButton: UIViewRepresentable {
+    let controller: UIInputViewController?
+
+    func makeUIView(context: Context) -> UIButton {
+        let button = UIButton(type: .custom)
+        connect(button)
+        return button
+    }
+
+    func updateUIView(_ button: UIButton, context: Context) {
+        button.removeTarget(nil, action: nil, for: .allEvents)
+        connect(button)
+    }
+
+    private func connect(_ button: UIButton) {
+        guard let controller else { return }
+        button.addTarget(controller, action: #selector(UIInputViewController.handleInputModeList(from:with:)), for: .allTouchEvents)
     }
 }
