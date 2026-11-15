@@ -27,6 +27,10 @@ final class AudioRecorder {
 
     private(set) var isEngineRunning = false
 
+    /// Volumen de cada bloque de audio (0 = silencio, 1 = voz fuerte), para dibujar las ondas.
+    /// Se llama desde el hilo de audio, unas 12 veces por segundo.
+    var onLevel: ((Float) -> Void)?
+
     init() {
         // Si cambia la ruta de audio (p. ej. se conectan AirPods), el motor se detiene: lo reiniciamos.
         configObserver = NotificationCenter.default.addObserver(
@@ -109,7 +113,9 @@ final class AudioRecorder {
     }
 
     private func write(_ buffer: AVAudioPCMBuffer) {
-        let isVoiced = Self.levelDB(of: buffer) > Self.voiceThresholdDB
+        let db = Self.levelDB(of: buffer)
+        let isVoiced = db > Self.voiceThresholdDB
+        onLevel?(Self.normalizedLevel(db))
         lock.withLock {
             guard let file else { return }
             do {
@@ -120,6 +126,11 @@ final class AudioRecorder {
                 self.file = nil
             }
         }
+    }
+
+    /// Pasa de dBFS a 0…1: -55 dB (silencio) → 0, -15 dB (voz fuerte) → 1.
+    private static func normalizedLevel(_ db: Float) -> Float {
+        min(max((db + 55) / 40, 0), 1)
     }
 
     /// Volumen RMS del primer canal, en dBFS.

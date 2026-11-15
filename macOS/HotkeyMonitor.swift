@@ -8,9 +8,12 @@ final class HotkeyMonitor {
     }
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
+    /// Se presionó otra tecla (p. ej. ⌥+e para un acento): no cuenta como toque de la tecla sola.
+    var onOtherKey: (() -> Void)?
 
     private var globalMonitor: Any?
     private var localMonitor: Any?
+    private var keyDownMonitor: Any?
     private var isDown = false
 
     func start() {
@@ -22,13 +25,18 @@ final class HotkeyMonitor {
             self?.handle(event)
             return event
         }
+        keyDownMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] _ in
+            self?.onOtherKey?()
+        }
     }
 
     func stop() {
         if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
+        if let keyDownMonitor { NSEvent.removeMonitor(keyDownMonitor) }
         globalMonitor = nil
         localMonitor = nil
+        keyDownMonitor = nil
     }
 
     private func handle(_ event: NSEvent) {

@@ -27,6 +27,7 @@ targets:
     platform: iOS
     sources:
       - path: iOS/App
+      - path: iOS/Common
       - path: Shared
     dependencies:
       - target: DictaKeyboard
@@ -35,6 +36,8 @@ targets:
       properties:
         CFBundleDisplayName: Dicta
         UILaunchScreen: {}
+        # Dicta siempre se ve en modo claro, aunque el iPhone esté en oscuro.
+        UIUserInterfaceStyle: Light
         UIBackgroundModes: [audio]
         NSMicrophoneUsageDescription: Dicta usa el micrófono para convertir tu voz en texto.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -56,13 +59,16 @@ targets:
     platform: iOS
     sources:
       - path: iOS/Keyboard
+      - path: iOS/Common
       - path: Shared/AppConstants.swift
       - path: Shared/DarwinNotifier.swift
       - path: Shared/SharedState.swift
+      - path: Shared/DictationStyle.swift
     info:
       path: iOS/Keyboard/Info.plist
       properties:
         CFBundleDisplayName: Dicta
+        UIUserInterfaceStyle: Light
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController

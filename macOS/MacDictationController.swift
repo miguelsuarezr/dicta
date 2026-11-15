@@ -5,6 +5,7 @@ import Combine
 import ServiceManagement
 
 /// Mantén presionada la tecla elegida → graba; suelta → transcribe y pega en la app activa.
+/// Doble toque → graba "manos libres" hasta que vuelvas a presionar la tecla.
 @MainActor
 final class MacDictationController: ObservableObject {
     static let shared = MacDictationController()
@@ -18,6 +19,15 @@ final class MacDictationController: ObservableObject {
 
     /// Toques más cortos que esto se ignoran (evita dictados accidentales).
     private let minimumHold: TimeInterval = 0.3
+    /// Tiempo máximo entre dos toques para contar como doble toque.
+    private let doubleTapWindow: TimeInterval = 0.4
+
+    /// true mientras se graba en modo manos libres (activado con doble toque).
+    @Published private(set) var isHandsFree = false
+    /// Cuándo terminó el último toque corto, para detectar el doble toque.
+    private var lastTapEnd: Date?
+    /// La tecla que detuvo el modo manos libres se suelta después: ese "soltar" se ignora.
+    private var ignoreNextRelease = false
 
     private let recorder = AudioRecorder()
     private let hotkey = HotkeyMonitor()
@@ -26,8 +36,9 @@ final class MacDictationController: ObservableObject {
 
     private init() {
         hotkey.choice = AppSettings.shared.hotkey
-        hotkey.onPress = { [weak self] in self?.begin() }
-        hotkey.onRelease = { [weak self] in self?.end() }
+        hotkey.onPress = { [weak self] in self?.keyPressed() }
+        hotkey.onRelease = { [weak self] in self?.keyReleased() }
+        hotkey.onOtherKey = { [weak self] in self?.lastTapEnd = nil }
         hotkey.start()
 
         AppSettings.shared.$hotkey
@@ -85,8 +96,10 @@ final class MacDictationController: ObservableObject {
 
     var statusLine: String {
         switch state {
-        case .idle: "Mantén \(AppSettings.shared.hotkey.label) para dictar"
-        case .recording: "Escuchando…"
+        case .idle: "Mantén \(AppSettings.shared.hotkey.label) para dictar, o tócala dos veces"
+        case .recording: isHandsFree
+            ? "Escuchando… presiona \(AppSettings.shared.hotkey.label) para terminar"
+            : "Escuchando…"
         case .processing: "Transcribiendo…"
         }
     }
@@ -94,6 +107,39 @@ final class MacDictationController: ObservableObject {
     func requestAccessibility() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         accessibilityGranted = AXIsProcessTrustedWithOptions(options)
+    }
+
+    // MARK: Tecla
+
+    private func keyPressed() {
+        if state == .recording, isHandsFree {
+            // Segunda vez en manos libres: terminamos.
+            ignoreNextRelease = true
+            end()
+            return
+        }
+        guard state == .idle else { return }
+        if let lastTapEnd, Date().timeIntervalSince(lastTapEnd) <= doubleTapWindow {
+            self.lastTapEnd = nil
+            begin()
+            isHandsFree = state == .recording
+        } else {
+            begin()
+        }
+    }
+
+    private func keyReleased() {
+        if ignoreNextRelease {
+            ignoreNextRelease = false
+            return
+        }
+        guard state == .recording, !isHandsFree else { return }
+        let held = Date().timeIntervalSince(pressStart ?? Date())
+        if held < minimumHold {
+            // Toque corto: puede ser el primero de un doble toque.
+            lastTapEnd = Date()
+        }
+        end()
     }
 
     // MARK: Dictado
@@ -120,6 +166,8 @@ final class MacDictationController: ObservableObject {
 
     private func end() {
         guard state == .recording else { return }
+        let wasHandsFree = isHandsFree
+        isHandsFree = false
         let held = Date().timeIntervalSince(pressStart ?? Date())
         let recording = recorder.endRecording()
         recorder.stopEngine()
@@ -128,7 +176,7 @@ final class MacDictationController: ObservableObject {
             state = .idle
             return
         }
-        guard held >= minimumHold else {
+        guard wasHandsFree || held >= minimumHold else {
             try? FileManager.default.removeItem(at: recording.url)
             state = .idle
             return
