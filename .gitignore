@@ -1,8 +1,9 @@
 # Se genera con `xcodegen generate` a partir de project.yml
 Dicta.xcodeproj/
 
-# Compilaciones
+# Compilaciones (.noindex evita que Spotlight muestre copias de Dicta)
 build/
+build.noindex/
 DerivedData/
 
 # Archivos de Xcode y macOS
