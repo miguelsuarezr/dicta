@@ -57,7 +57,9 @@ En Xcode, entra a cada target (**Dicta**, **DictaKeyboard** y **DictaMac**) y ab
   ejecutar `xcodegen generate`.
 
 > Con un Apple ID gratis, las apps instaladas en el iPhone caducan a los 7 días y hay que
-> volver a instalarlas desde Xcode. Si Xcode no permite el *App Group* con la cuenta gratis,
+> volver a instalarlas. Para renovarla, conecta y desbloquea el iPhone y ejecuta
+> `./scripts/renovar-iphone.sh`: compila, firma, instala encima (sin perder ajustes ni historial)
+> y dice hasta qué fecha funciona. Si Xcode no permite el *App Group* con la cuenta gratis,
 > hace falta la cuenta de desarrollador (99 USD al año).
 
 ### 4. iPhone
