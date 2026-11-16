@@ -9,10 +9,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Dicta siempre en modo claro, aunque el iPhone esté en oscuro.
-        overrideUserInterfaceStyle = .light
-        view.overrideUserInterfaceStyle = .light
-
+        // El teclado sigue el modo claro/oscuro del iPhone, como el de Apple.
         let host = UIHostingController(rootView: KeyboardView(model: model))
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false

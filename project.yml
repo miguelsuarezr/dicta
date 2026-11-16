@@ -68,7 +68,6 @@ targets:
       path: iOS/Keyboard/Info.plist
       properties:
         CFBundleDisplayName: Dicta
-        UIUserInterfaceStyle: Light
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController

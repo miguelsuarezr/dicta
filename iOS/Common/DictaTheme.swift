@@ -1,46 +1,58 @@
 import SwiftUI
 import UIKit
 
-/// Paleta clara de Dicta (estilo iOS). La app y el teclado fuerzan el modo claro,
-/// así que estos colores se ven igual aunque el iPhone esté en modo oscuro.
+/// Paleta de Dicta. La app se ve siempre en modo claro; el teclado sigue el modo del iPhone
+/// con los colores del teclado de Apple en iOS 27 (medidos de una captura en modo oscuro).
 enum DictaTheme {
-    /// Azul y rojo del sistema en modo claro (#007AFF, #FF3B30).
-    static let accent = Color(red: 0 / 255, green: 122 / 255, blue: 255 / 255)
-    static let recording = Color(red: 255 / 255, green: 59 / 255, blue: 48 / 255)
-    static let success = Color(red: 52 / 255, green: 199 / 255, blue: 89 / 255)
-    static let inactive = Color(red: 142 / 255, green: 142 / 255, blue: 147 / 255)
+    /// Azul, rojo y verde del sistema (claro / oscuro).
+    static let accent = Color(light: 0x007AFF, dark: 0x0A84FF)
+    static let recording = Color(light: 0xFF3B30, dark: 0xFF453A)
+    static let success = Color(light: 0x34C759, dark: 0x30D158)
+    static let inactive = Color(light: 0x8E8E93, dark: 0x8E8E93)
 
-    /// Fondo del teclado y teclas, como el teclado de Apple en modo claro.
-    static let keyboardBackground = Color(red: 209 / 255, green: 212 / 255, blue: 219 / 255)
-    static let key = Color.white
-    static let specialKey = Color(red: 172 / 255, green: 177 / 255, blue: 187 / 255)
-    static let keyShadow = Color.black.opacity(0.3)
-    static let keyText = Color.black
-    static let secondaryText = Color(red: 110 / 255, green: 110 / 255, blue: 115 / 255)
+    /// Fondo y teclas del teclado de iOS 27: todas las teclas del mismo color y sin sombra.
+    static let keyboardBackground = Color(light: 0xE3E4E9, dark: 0x292929)
+    static let key = Color(light: 0xFFFFFF, dark: 0x555555)
+    static let specialKey = key
+    static let keyText = Color(light: 0x000000, dark: 0xFFFFFF)
+    static let secondaryText = Color(light: 0x6E6E73, dark: 0x98989F)
+    /// Esquinas de las teclas de iOS 27.
+    static let keyCornerRadius: CGFloat = 12
 
     /// Animación con un poco de rebote para el botón que se estira.
     static let morph = Animation.spring(response: 0.42, dampingFraction: 0.68)
 }
 
-/// Tecla blanca con la sombrita de abajo de las teclas de iOS.
+/// Tecla como las de iOS 27: color plano, sin sombra.
 struct KeyBackground: ViewModifier {
     var color: Color = DictaTheme.key
-    var cornerRadius: CGFloat = 7
+    var cornerRadius: CGFloat = DictaTheme.keyCornerRadius
 
     func body(content: Content) -> some View {
         content
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(color)
-                    .shadow(color: DictaTheme.keyShadow, radius: 0, x: 0, y: 1)
             )
             .foregroundStyle(DictaTheme.keyText)
     }
 }
 
 extension View {
-    func keyBackground(_ color: Color = DictaTheme.key, cornerRadius: CGFloat = 7) -> some View {
+    func keyBackground(_ color: Color = DictaTheme.key, cornerRadius: CGFloat = DictaTheme.keyCornerRadius) -> some View {
         modifier(KeyBackground(color: color, cornerRadius: cornerRadius))
+    }
+}
+
+extension Color {
+    /// Color que cambia solo entre modo claro y oscuro (valores hexadecimales RGB).
+    init(light: UInt32, dark: UInt32) {
+        func make(_ hex: UInt32) -> UIColor {
+            UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                    green: CGFloat((hex >> 8) & 0xFF) / 255,
+                    blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? make(dark) : make(light) })
     }
 }
 

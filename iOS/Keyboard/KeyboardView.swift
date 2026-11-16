@@ -11,7 +11,7 @@ struct KeyboardView: View {
                         HistoryPanel(model: model)
                             .frame(width: proxy.size.width * 0.38)
                         Rectangle()
-                            .fill(Color.black.opacity(0.08))
+                            .fill(Color.primary.opacity(0.12))
                             .frame(width: 0.5)
                         DictationPanel(model: model, isWide: true)
                     }
@@ -22,7 +22,6 @@ struct KeyboardView: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .background(DictaTheme.keyboardBackground)
-        .environment(\.colorScheme, .light)
     }
 }
 
@@ -108,8 +107,7 @@ private struct StylePicker: View {
                         .background {
                             if isSelected {
                                 Capsule()
-                                    .fill(Color.white)
-                                    .shadow(color: .black.opacity(0.12), radius: 3, x: 0, y: 1)
+                                    .fill(DictaTheme.key)
                                     .matchedGeometryEffect(id: "selection", in: namespace)
                             }
                         }
@@ -120,7 +118,7 @@ private struct StylePicker: View {
             }
         }
         .padding(2)
-        .background(Capsule().fill(Color.black.opacity(0.07)))
+        .background(Capsule().fill(Color.primary.opacity(0.08)))
     }
 }
 
@@ -158,7 +156,7 @@ private struct HistoryPanel: View {
                                     .multilineTextAlignment(.leading)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(10)
-                                    .keyBackground(cornerRadius: 10)
+                                    .keyBackground()
                             }
                             .buttonStyle(PressableStyle(pressedScale: 0.97))
                             .accessibilityHint("Inserta este texto")
@@ -191,7 +189,7 @@ private struct SideKey: View {
                     .minimumScaleFactor(0.8)
             }
             .frame(width: 78, height: 52)
-            .keyBackground(DictaTheme.specialKey, cornerRadius: 9)
+            .keyBackground(DictaTheme.specialKey)
         }
         .buttonStyle(PressableStyle(pressedScale: 0.95))
         .accessibilityLabel(label)
