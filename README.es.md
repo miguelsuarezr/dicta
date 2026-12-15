@@ -9,11 +9,6 @@ Dictado por voz en cualquier app, para iPhone y Mac. Hablas, y aparece el texto 
 - **Mac:** app en la barra de menú. Mantén presionada una tecla (Fn por defecto), habla y suelta.
 - **Motor:** Whisper en Groq para transcribir. La limpieza se hace con Groq (gratis) o con Claude Haiku (opcional).
 
-<!-- TODO: agregar capturas o un GIF aquí, p. ej. docs/demo.gif -->
-<p align="center">
-  <img src="docs/demo.gif" alt="Demo de Dicta" width="320">
-</p>
-
 ## Cómo funciona en iPhone
 
 Los teclados de iOS **no pueden usar el micrófono**, así que el trabajo se divide en dos:

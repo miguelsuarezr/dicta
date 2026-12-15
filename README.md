@@ -9,11 +9,6 @@ no filler words, proper punctuation, and your self-corrections applied.
 - **Mac:** menu bar app. Hold a key (Fn by default), speak, and release.
 - **Engine:** Whisper on Groq for transcription. Cleanup runs on Groq (free) or Claude Haiku (optional).
 
-<!-- TODO: add screenshots or a GIF here, e.g. docs/demo.gif -->
-<p align="center">
-  <img src="docs/demo.gif" alt="Dicta demo" width="320">
-</p>
-
 ## How it works on iPhone
 
 iOS keyboards **can't use the microphone**, so the work is split in two:
