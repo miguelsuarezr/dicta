@@ -19,6 +19,8 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var hasFullAccess = true
     /// Pantalla casi cuadrada = iPhone Duo abierto: se muestra el historial al lado.
     @Published var isUnfolded = false
+    /// El panel «Recientes» empieza oculto cada vez que aparece el teclado; se abre con su botón.
+    @Published var isHistoryVisible = false
     @Published private(set) var history: [SharedState.HistoryEntry] = []
     @Published var style: DictationStyle = SharedState.dictationStyle {
         didSet { SharedState.dictationStyle = style }
@@ -80,6 +82,7 @@ final class KeyboardModel: ObservableObject {
     }
 
     func becameHidden() {
+        isHistoryVisible = false
         pollTimer?.invalidate()
         pollTimer = nil
         stopLevelTimer()
@@ -319,9 +322,7 @@ final class KeyboardModel: ObservableObject {
         }
         switch status {
         case .noSession:
-            return SharedState.autoRecordOnReturn
-                ? "Toca el micrófono: se abre Dicta y, al volver, empieza a grabar."
-                : "Toca el micrófono para abrir Dicta y activar la sesión."
+            return "" // se sobreentiende: tocar el micrófono abre Dicta
         case .ready: return "Toca para dictar"
         case .recording: return "Escuchando… toca para terminar"
         case .processing: return "Transcribiendo…"

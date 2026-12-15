@@ -22,7 +22,17 @@ struct DictaApp: App {
                 .onOpenURL { url in
                     guard url.scheme == AppConstants.urlScheme, url.host == "start" else { return }
                     session.openedFromKeyboard = true
-                    Task { await session.startSession() }
+                    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                    let host = items.first { $0.name == AppConstants.hostQueryItem }?.value
+                    Task {
+                        await session.startSession()
+                        // Con el micrófono ya encendido, volvemos solos a la app donde escribías.
+                        // Si no sabemos cuál es (o iOS no deja), se queda la pantalla de «desliza».
+                        guard let host, session.isSessionActive else { return }
+                        try? await Task.sleep(for: .milliseconds(350))
+                        guard session.openedFromKeyboard else { return } // tocó «Quedarme en Dicta»
+                        await HostAppReturner.open(bundleID: host)
+                    }
                 }
         }
     }

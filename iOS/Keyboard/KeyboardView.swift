@@ -8,13 +8,22 @@ struct KeyboardView: View {
             Group {
                 if model.isUnfolded {
                     HStack(spacing: 0) {
-                        HistoryPanel(model: model)
+                        if model.isHistoryVisible {
+                            HStack(spacing: 0) {
+                                HistoryPanel(model: model)
+                                Rectangle()
+                                    .fill(Color.primary.opacity(0.12))
+                                    .frame(width: 0.5)
+                            }
                             .frame(width: proxy.size.width * 0.38)
-                        Rectangle()
-                            .fill(Color.primary.opacity(0.12))
-                            .frame(width: 0.5)
+                            .transition(.asymmetric(
+                                insertion: .move(edge: .leading).combined(with: .opacity),
+                                removal: .move(edge: .leading).combined(with: .opacity)
+                            ))
+                        }
                         DictationPanel(model: model, isWide: true)
                     }
+                    .clipped()
                 } else {
                     DictationPanel(model: model, isWide: false)
                 }
@@ -35,8 +44,19 @@ private struct DictationPanel: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            StylePicker(selection: $model.style)
-                .padding(.horizontal, 8)
+            HStack(spacing: 6) {
+                // Con la pantalla abierta, un botón muestra u oculta «Recientes».
+                if isWide {
+                    HistoryToggle(isOn: model.isHistoryVisible) {
+                        Haptics.tap()
+                        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                            model.isHistoryVisible.toggle()
+                        }
+                    }
+                }
+                StylePicker(selection: $model.style)
+            }
+            .padding(.horizontal, 8)
 
             Text(model.statusText)
                 .font(.footnote)
@@ -66,7 +86,7 @@ private struct DictationPanel: View {
                     recordingWidth: isWide ? 300 : 240,
                     action: model.micTapped
                 )
-                .accessibilityLabel(model.statusText)
+                .accessibilityLabel(model.statusText.isEmpty ? "Abrir Dicta para dictar" : model.statusText)
             }
             .animation(DictaTheme.morph, value: isRecording)
 
@@ -119,6 +139,26 @@ private struct StylePicker: View {
         }
         .padding(2)
         .background(Capsule().fill(Color.primary.opacity(0.08)))
+    }
+}
+
+/// Botón redondo del reloj que abre y cierra «Recientes». Se pinta de azul mientras está abierto.
+private struct HistoryToggle: View {
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isOn ? "sidebar.left" : "clock.arrow.circlepath")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(isOn ? Color.white : DictaTheme.keyText)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(isOn ? DictaTheme.accent : Color.primary.opacity(0.08)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableStyle(pressedScale: 0.9))
+        .accessibilityLabel(isOn ? "Ocultar recientes" : "Mostrar recientes")
     }
 }
 

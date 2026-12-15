@@ -6,7 +6,7 @@ import Foundation
 enum DictationStyle: String, CaseIterable, Identifiable, Codable {
     /// Puntuación completa, párrafos y listas (el comportamiento de siempre).
     case normal
-    /// Mensaje casual: empieza con mayúscula, puntuación mínima y sin punto final.
+    /// Mensaje casual: puntuación normal, pero el mensaje no termina en punto.
     case whatsapp
 
     var id: String { rawValue }
@@ -34,11 +34,10 @@ enum DictationStyle: String, CaseIterable, Identifiable, Codable {
             return """
             ESTILO CASUAL (tiene prioridad sobre las reglas anteriores):
             - Es un mensaje de chat casual. Empieza con mayúscula.
-            - NO termines el mensaje con punto final, ni cada línea con punto.
-            - Puntuación mínima: comas solo donde sean imprescindibles para entenderse; sin punto y coma, sin dos puntos.
-            - Si hay varias oraciones, sepáralas con un salto de línea en vez de con punto.
-            - Mantén los signos de pregunta y exclamación.
-            - Sin listas con guiones ni párrafos largos.
+            - Puntúa normal: las oraciones terminan en punto, con comas donde corresponda.
+            - La ÚNICA excepción: la última oración del mensaje completo no lleva punto final. Si termina en pregunta o exclamación, sí lleva su signo.
+            - NUNCA uses los signos de apertura ¿ ni ¡; solo los de cierre ? y !.
+            - Sin punto y coma ni listas con guiones.
             """
         }
     }
@@ -50,11 +49,16 @@ enum DictationStyle: String, CaseIterable, Identifiable, Codable {
         case .normal:
             return text
         case .whatsapp:
-            return text
+            // Solo la última oración pierde el punto; las de en medio lo conservan.
+            // Nunca ¿ ni ¡ en casual, aunque el modelo los ponga.
+            let text = text
+                .replacingOccurrences(of: "¿", with: "")
+                .replacingOccurrences(of: "¡", with: "")
                 .components(separatedBy: "\n")
-                .map { Self.capitalizeFirstLetter(Self.stripTrailingPeriod($0)) }
+                .map(Self.capitalizeFirstLetter)
                 .joined(separator: "\n")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
+            return Self.stripTrailingPeriod(text)
         }
     }
 
@@ -69,7 +73,7 @@ enum DictationStyle: String, CaseIterable, Identifiable, Codable {
         return prefix + line[index].uppercased() + line[line.index(after: index)...]
     }
 
-    /// Quita un punto final suelto («hola.» → «hola»), pero respeta los puntos suspensivos.
+    /// Quita el punto final del mensaje («hola.» → «hola»), pero respeta los puntos suspensivos.
     private static func stripTrailingPeriod(_ line: String) -> String {
         var line = line
         while let last = line.last, last.isWhitespace { line.removeLast() }

@@ -1,3 +1,4 @@
+import KeyboardHostBundleID
 import SwiftUI
 import UIKit
 
@@ -6,6 +7,8 @@ import UIKit
 final class KeyboardViewController: UIInputViewController {
     private lazy var model = KeyboardModel(controller: self)
     private var heightConstraint: NSLayoutConstraint?
+    /// App en la que se abrió el teclado esta vez (se averigua al aparecer).
+    private var hostOnAppear: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -52,9 +55,16 @@ final class KeyboardViewController: UIInputViewController {
         model.becameVisible()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        hostOnAppear = KeyboardHost.resolve(from: self, runloopWaitSeconds: 0.1)
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         model.becameHidden()
+        hostOnAppear = nil
+        KeyboardHost.invalidateCache()
     }
 
     // MARK: Abrir la app contenedora
@@ -62,7 +72,21 @@ final class KeyboardViewController: UIInputViewController {
     /// Las extensiones no pueden llamar a `UIApplication.shared.open`. Recorremos la cadena de
     /// responders hasta el objeto UIApplication y le enviamos `openURL:options:completionHandler:`.
     func openContainingApp() {
-        let url = AppConstants.startSessionURL as NSURL
+        // Le decimos a Dicta en qué app estabas para que te devuelva sola en cuanto el micrófono
+        // esté listo. Usa una API privada de iOS: si falla (nil), Dicta muestra cómo volver a mano.
+        // Primero se pregunta en el momento; si no responde, vale lo que se vio al aparecer.
+        let host: String?
+        let source: String
+        if let fresh = KeyboardHost.resolve(from: self, runloopWaitSeconds: 0.1) {
+            (host, source) = (fresh, "al tocar")
+        } else if let appeared = hostOnAppear {
+            (host, source) = (appeared, "al aparecer")
+        } else if let last = KeyboardHost.lastCapturedHostBundleId {
+            (host, source) = (last, "último visto")
+        } else {
+            (host, source) = (nil, "no se pudo")
+        }
+        let url = AppConstants.startSessionURL(hostBundleID: host, source: source) as NSURL
         let selector = sel_registerName("openURL:options:completionHandler:")
         typealias OpenURL = @convention(c) (
             AnyObject, Selector, NSURL, NSDictionary, (@convention(block) (Bool) -> Void)?
