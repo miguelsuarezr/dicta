@@ -10,3 +10,6 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 .DS_Store
+
+# Firma local de cada persona (Team ID)
+Config/Signing.local.xcconfig

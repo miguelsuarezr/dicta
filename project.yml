@@ -11,14 +11,25 @@ options:
     macOS: "14.0"
   createIntermediateGroups: true
 
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
+
+packages:
+  # Averigua desde el teclado en qué app estás escribiendo (API privada de iOS 26.4+),
+  # para que Dicta te devuelva sola a esa app. Fijado a un commit concreto a propósito.
+  KeyboardHostBundleID:
+    url: https://github.com/editorss/KeyboardHostBundleID
+    revision: f1106dd9f1f09e01c9c28e10e2882990bb14acdc
+
 settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
-    # Tu equipo de firma: se elige en Xcode › target › Signing & Capabilities.
-    DEVELOPMENT_TEAM: GYRQ24U4JG
+    # El equipo de firma (DEVELOPMENT_TEAM) no va aquí: cada persona lo pone en
+    # Config/Signing.local.xcconfig, que git ignora. Ver README.
 
 targets:
   # ── iPhone: app contenedora (graba y transcribe) ─────────────────────────
@@ -64,6 +75,8 @@ targets:
       - path: Shared/DarwinNotifier.swift
       - path: Shared/SharedState.swift
       - path: Shared/DictationStyle.swift
+    dependencies:
+      - package: KeyboardHostBundleID
     info:
       path: iOS/Keyboard/Info.plist
       properties:

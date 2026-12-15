@@ -1,0 +1,4 @@
+// Firma de código. No pongas tu Team aquí: este archivo está en git.
+// Copia Signing.local.example.xcconfig como Signing.local.xcconfig (ignorado por git)
+// y pon ahí tu DEVELOPMENT_TEAM.
+#include? "Signing.local.xcconfig"
